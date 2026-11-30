@@ -24,10 +24,3 @@ python -m http.server 8768 --bind 127.0.0.1 --directory _site
 打开[本地课程首页](http://127.0.0.1:8768/)，点击“运行 Python”即可进入本地 JupyterLite。双击磁盘上的 `index.html` 时，“运行 Python”也指向本机的 8768 端口。如果只想在线做实验，可以使用本页开头的运行链接。
 
 修改课程时，编辑 `md-prework.ipynb`，运行全部单元格并保存，再运行上面的两个构建脚本。`render_reader.py` 从 Notebook 生成阅读页，`reader-template.html` 控制阅读页样式和导航。
-
-## 发布到 GitHub Pages
-
-1. 将课程源文件放在仓库根目录，保留 [`.github/workflows/pages.yml`](.github/workflows/pages.yml)。
-2. 在仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。
-3. 将更新推送到 `main` 或 `master`，或在 **Actions → Publish MD prework → Run workflow** 手动运行。
-4. 工作流会生成并发布 `_site/`。等 `deploy` 成功后，打开 **Settings → Pages → Visit site**，即可取得发给学员的课程首页链接。
