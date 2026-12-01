@@ -31,7 +31,8 @@ def render():
     template = (ROOT / "reader-template.html").read_text(encoding="utf-8")
     page = []
     navigation = []
-    cover = ""
+    hero_plot = ""
+    opening = ""
     brand_mark = ""
     title = book["metadata"]["course"]["title"]
     lead = book["metadata"]["course"]["lead"]
@@ -45,15 +46,18 @@ def render():
             asset = cell["attachments"]["company-logo.png"]["image/png"]
             brand_mark = "data:image/png;base64," + text(asset)
             continue
-        if role == "cover":
-            cover = prose(cell)
+        if role == "opening":
+            opening = prose(cell)
             continue
         if role == "section":
+            anchor = meta["anchor"]
+            name = meta["title"]
+            navigation.append(f'<a href="#{anchor}">{html.escape(name)}</a>')
+            if anchor == "start":
+                continue
             if active is not None:
                 page.append("</section>")
-            active = meta["anchor"]
-            name = meta["title"]
-            navigation.append(f'<a href="#{active}">{html.escape(name)}</a>')
+            active = anchor
             page.append(f'<section class="chapter" id="{active}" aria-label="{html.escape(name)}">')
         if cell["cell_type"] == "markdown":
             body = prose(cell)
@@ -71,7 +75,11 @@ def render():
             frame = text(result)
             resize_script = """<script>addEventListener('message',e=>{if(e.source===parent&&e.data==='md-measure'){const b=document.body,c=getComputedStyle(b);parent.postMessage({type:'md-prework-size',height:Math.ceil(b.getBoundingClientRect().height+(parseFloat(c.marginTop)||0)+(parseFloat(c.marginBottom)||0))},'*')}})</script>"""
             frame = frame.replace("&lt;/body&gt;", html.escape(resize_script, quote=True) + "&lt;/body&gt;", 1)
-            page.append('<div class="experiment">'+frame+'</div>')
+            experiment = '<div class="experiment">'+frame+'</div>'
+            if meta.get("placement") == "hero":
+                hero_plot = experiment
+            else:
+                page.append(experiment)
         elif cell["cell_type"] == "code":
             source = html.escape(text(cell["source"]))
             out = "".join(text(o.get("text", o.get("data", {}).get("text/plain", ""))) for o in cell.get("outputs", []))
@@ -79,11 +87,11 @@ def render():
                         f'<pre><code>{source}</code></pre><pre class="out">{html.escape(out.rstrip())}</pre></details>')
     if active is not None:
         page.append("</section>")
-    if not brand_mark:
-        raise ValueError("The notebook is missing the course logo attachment.")
+    if not all((brand_mark, hero_plot, opening)):
+        raise ValueError("The course logo, opening prediction, and its introduction are required.")
     slots = {"TITLE": html.escape(title), "LEAD": html.escape(lead),
              "LOGO": brand_mark, "COMPANY": html.escape(book["metadata"]["course"]["company"], quote=True),
-             "FIGURE": cover, "NAV": "".join(navigation), "ARTICLE": "\n".join(page)}
+             "FIGURE": hero_plot, "OPENING": opening, "NAV": "".join(navigation), "ARTICLE": "\n".join(page)}
     output = re.sub(r"@@([A-Z]+)@@", lambda match: slots[match.group(1)], template)
     (ROOT / "index.html").write_text(output, encoding="utf-8")
     print(f"Rendered {len(navigation)} sections from {NOTEBOOK.name}.")
